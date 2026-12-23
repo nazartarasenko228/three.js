@@ -74,9 +74,11 @@ export class Touch {
     };
     p.addEventListener('pointerup', up);
     p.addEventListener('pointercancel', up);
-    this.root.addEventListener('click', e => {
+    // кнопки срабатывают сразу при касании: в погоне ждать, пока палец поднимется, некогда
+    this.root.addEventListener('pointerdown', e => {
       const k = e.target.closest('[data-t]')?.dataset.t;
       if (!k) return;
+      e.preventDefault();
       if (k === 'crouch') {
         if (I.down.has('crouch')) I.down.delete('crouch');
         else I.down.add('crouch');

@@ -5,9 +5,20 @@ import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { clone as skelClone } from 'three/addons/utils/SkeletonUtils.js';
 import { patch } from './materials.js';
+import { TOUCH } from './settings.js';
+import { WEB, packed } from './packs.js';
 
 const BASE = import.meta.env.BASE_URL,
   LIVE = /^(egor|lera|creature|arms)$/;
+// телефону хватает половины размера: память видеочипа там быстро кончается
+const half = t => {
+  if (!TOUCH || !t?.isCompressedTexture || t.userData.half || !(t.image.width >= 1024) || t.mipmaps.length < 3) return t;
+  t.mipmaps.shift();
+  t.image.width >>= 1;
+  t.image.height >>= 1;
+  t.userData.half = true;
+  return t;
+};
 export class Assets {
   constructor(renderer) {
     this.ktx = new KTX2Loader().setTranscoderPath(BASE + 'basis/').detectSupport(renderer);
@@ -18,6 +29,14 @@ export class Assets {
     this.total = 0;
     this.done = 0;
     this.aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  }
+  async ktx2(path) {
+    if (!WEB) return this.ktx.loadAsync(BASE + path);
+    const b = await packed(path);
+    return new Promise((ok, no) => this.ktx.parse(b, ok, no));
+  }
+  async glb(path) {
+    return WEB ? this.gl.parseAsync(await packed(path), '') : this.gl.loadAsync(BASE + path);
   }
   async track(p) {
     this.total++;
@@ -30,7 +49,8 @@ export class Assets {
   }
   texture(name) {
     return this.track(
-      this.ktx.loadAsync(`${BASE}textures/${name}.ktx2`).then(t => {
+      this.ktx2(`textures/${name}.ktx2`).then(t => {
+        half(t);
         t.wrapS = t.wrapT = T.RepeatWrapping;
         t.anisotropy = this.aniso;
         t.needsUpdate = true;
@@ -49,7 +69,7 @@ export class Assets {
   }
   model(name) {
     return this.track(
-      this.gl.loadAsync(`${BASE}models/${name}.glb`).then(g => {
+      this.glb(`models/${name}.glb`).then(g => {
         if (!LIVE.test(name)) this.still(g);
         g.scene.updateMatrixWorld(true);
         g.scene.traverse(o => {
@@ -91,7 +111,7 @@ export class Assets {
   }
   prep(m) {
     if (m.userData.patched) return;
-    for (const k of ['map', 'normalMap', 'roughnessMap', 'emissiveMap']) if (m[k]) m[k].anisotropy = this.aniso;
+    for (const k of ['map', 'normalMap', 'roughnessMap', 'emissiveMap']) if (m[k]) half(m[k]).anisotropy = this.aniso;
     m.metalness = Math.min(m.metalness, 0.65);
     m.envMap = null;
     if (m.transparent && !m.alphaTest && m.opacity >= 0.99 && !/Beard|Eyebrows|Eyelashes|Windows|Scene/i.test(m.name)) {

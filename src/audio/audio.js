@@ -1,6 +1,7 @@
 // Звук: объёмные источники (HRTF), помещения, заслоны, погода, голоса с субтитрами и слои музыки.
 import * as T from 'three';
 import { settings, onSettings } from '../core/settings.js';
+import { WEB } from '../core/packs.js';
 import { clamp, damp, rng } from '../core/util.js';
 import { VO, WHO } from '../story/voices.js';
 
@@ -180,11 +181,26 @@ export class Audio {
     return n;
   }
   async load(track) {
+    const file = async url => {
+      const r = await fetch(url);
+      if (!r.ok) throw new Error(r.status);
+      return r.arrayBuffer();
+    };
+    let get = file;
+    if (WEB) {
+      // в лёгкой сборке все звуки лежат в одном файле, см. tools/web.mjs
+      const e = document.createElement('audio').canPlayType('audio/ogg; codecs="vorbis"') ? 'ogg' : 'mp3';
+      const root = import.meta.env.BASE_URL,
+        pack = track(Promise.all([fetch(root + 'audio.json').then(r => r.json()), file(`${root}sounds.${e}`)]));
+      get = async url => {
+        const [index, all] = await pack,
+          [at, n] = index[url.slice(BASE.length, -4)][e];
+        return all.slice(at, at + n);
+      };
+    }
     const one = async (key, url) => {
       try {
-        const r = await fetch(url);
-        if (!r.ok) throw new Error(r.status);
-        this.buf[key] = await this.c.decodeAudioData(await r.arrayBuffer());
+        this.buf[key] = await this.c.decodeAudioData(await get(url));
       } catch (e) {
         console.error('звук не загрузился: ' + url, e);
       }

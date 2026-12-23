@@ -714,11 +714,13 @@ kbd {
 }
 .touch #ui [data-k] {
   pointer-events: auto;
+  cursor: pointer;
 }
 .touch #ui.busy [data-k],
 .touch #skip[data-k],
 .touch .cl[data-k] {
-  display: inline-block;
+  display: inline-grid;
+  place-items: center;
   min-width: 44px;
   min-height: 40px;
   padding: 0.35em 0.9em;
@@ -747,5 +749,56 @@ kbd {
   bottom: 3cqh;
 }
 .touch #ui.busy #hint {
-  bottom: 22cqh;
+  bottom: auto;
+  top: 2.5cqh;
+}
+.touch #bag .in {
+  inset: 6cqh 6cqw 4cqh;
+  grid-template-columns: 1fr 1fr 1.25fr;
+  gap: 3cqw;
+}
+.touch #bag section:last-child {
+  padding-bottom: 52px;
+}
+#title,
+#title.on {
+  pointer-events: none;
+}
+#skip {
+  z-index: 2;
+}
+.touch #set,
+.touch #cred {
+  background: rgba(2, 4, 5, 0.97);
+}
+.touch #set .in {
+  max-height: 100cqh;
+  overflow: auto;
+}
+.touch #set h2,
+.touch #cred h2 {
+  font-size: 1.3em;
+  margin: 0 0 0.2em;
+}
+.touch #set label {
+  padding: 0;
+  min-height: 2.5em;
+}
+.touch #set .seg button {
+  padding: 0.55em 0;
+}
+.touch #set .note {
+  display: none;
+}
+.touch #ui #set .in > button,
+.touch #ui #cred .in > button {
+  min-height: 44px;
+  min-width: 6em;
+  color: var(--lamp);
+}
+claude-share {
+  --claude-color: var(--dim);
+  --claude-background: transparent;
+  display: inline-block;
+  margin-top: 0.8em;
 }

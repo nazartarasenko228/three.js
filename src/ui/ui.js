@@ -1,5 +1,6 @@
 // Интерфейс: загрузка, предупреждение, меню, настройки, пауза, сумка с записками, субтитры, подсказки, титры.
 import { settings, setSetting, QUALITY } from '../core/settings.js';
+import { WEB } from '../core/packs.js';
 import { NOTES, ITEMS, EVIDENCE, objective, thoughts } from '../story/texts.js';
 import { CREDITS } from '../story/credits.js';
 
@@ -38,7 +39,7 @@ export class UI {
       <div id="title" class="lay"><div></div></div>
       <div id="dead" class="lay"><p>Оно запомнило твой голос</p></div>
       <div id="roll" class="lay"><div class="mv"></div></div>
-      <div id="menu" class="lay"><div class="in"><h1>Дом лесника</h1><p class="sub">Осень 1998 года</p><nav><button data-a="cont">Продолжить</button><button data-a="new">Новая игра</button><button data-a="set">Настройки</button><button data-a="cred">Авторы</button></nav></div><div class="ver">Лучше в наушниках и в темноте</div></div>
+      <div id="menu" class="lay"><div class="in"><h1>Дом лесника</h1><p class="sub">Осень 1998 года</p><nav><button data-a="cont">Продолжить</button><button data-a="new">Новая игра</button><button data-a="set">Настройки</button><button data-a="cred">Авторы</button>${WEB ? '<claude-share></claude-share>' : ''}</nav></div><div class="ver">Лучше в наушниках и в темноте</div></div>
       <div id="pause" class="lay"><div class="in"><h2>Пауза</h2><nav><button data-a="res">Вернуться</button><button data-a="last">Загрузить сохранение</button><button data-a="set">Настройки</button><button data-a="quit">В главное меню</button></nav></div></div>
       <div id="bag" class="lay"><div class="in"><section class="a"></section><section class="b"></section><section class="c"></section></div><div class="cl" data-k="inv"><kbd>Tab</kbd>Закрыть</div></div>
       <div id="set" class="lay"><div class="in"><h2>Настройки</h2>
@@ -323,7 +324,10 @@ export class UI {
         '<h3>Вещи</h3>' +
         (S.items.length
           ? S.items
-              .map(i => `<div class="it ${ITEMS[i].main ? 'main' : ''}">${esc(ITEMS[i].name)}<small>${esc(ITEMS[i].text)}</small></div>`)
+              .map(
+                i =>
+                  `<div class="it ${ITEMS[i].main ? 'main' : ''}">${esc(ITEMS[i].name)}<small>${esc(this.touchOn ? ITEMS[i].text.replace('F — включить', 'Кнопка справа') : ITEMS[i].text)}</small></div>`
+              )
               .join('')
           : '<p class="ev">Пусто</p>');
       b.innerHTML =
