@@ -292,7 +292,7 @@ export function makeCreature(g) {
   });
   return a;
 }
-// отражение Андрея: короткая куртка вместо плаща, капюшон, лицо в тени
+// отражение Андрея: куртка до колен с поднятым капюшоном, лицо в тени
 export function makeAndrei(g) {
   const a = new Actor(g, 'egor', { h: 1.8, rest: 'stand', head: ['neck_01', 'Head'] });
   a.m.traverse(k => {
@@ -303,26 +303,34 @@ export function makeAndrei(g) {
     if (k.name === 'coat') {
       k.geometry.computeBoundingBox();
       const { min, max } = k.geometry.boundingBox,
-        hem = min.y + (max.y - min.y) * 0.42;
-      reshape(k, (x, y, z) => {
-        const d = hem - y,
-          u = clamp(d / 0.7);
-        return d > 0 ? [x * (1 - 0.42 * u), hem - d * 0.13, z * (1 - 0.42 * u)] : [x, y, z];
-      });
+        hem = min.y + (max.y - min.y) * 0.5;
+      reshape(k, (x, y, z) => [x, y < hem ? hem - (hem - y) * 0.45 : y, z]);
     }
     if (k.name === 'hood') {
       sew(k);
-      reshape(k, (x, y, z) => [x * 0.9, y, z + 0.12]);
+      reshape(k, (x, y, z) => [x * 0.9, y - 0.03, z + 0.075]);
     }
+    // в доме он уже обсох: мокрый блеск на капюшоне и лице не нужен
+    k.material = Array.isArray(k.material)
+      ? k.material.map(m => g.assets.own(m, { patch: { wet: 0, self: 1 } }))
+      : g.assets.own(k.material, { patch: { wet: 0, self: 1 } });
     for (const m of [k.material].flat()) {
-      if (/head/.test(k.name)) m.color.setRGB(0.26, 0.22, 0.19);
+      if (/head/.test(k.name)) {
+        m.color.setRGB(0.012, 0.01, 0.009);
+        m.roughness = 1;
+        m.roughnessMap = null;
+      }
       if (/hand/.test(k.name)) m.color.setRGB(0.5, 0.42, 0.36);
       if (/coat|hood/.test(k.name)) {
-        m.color.setRGB(0.3, 0.4, 0.56);
-        m.roughness = 0.9;
+        m.color.setRGB(0.4, 0.44, 0.4);
+        m.roughness = 1;
+        m.roughnessMap = null;
         m.side = T.DoubleSide;
       }
-      if (/trousers/.test(k.name)) m.color.setRGB(0.2, 0.22, 0.28);
+      if (/trousers/.test(k.name)) {
+        m.color.setRGB(0.1, 0.11, 0.14);
+        m.roughness = 0.95;
+      }
     }
   });
   return a;

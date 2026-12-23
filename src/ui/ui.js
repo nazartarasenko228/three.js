@@ -20,6 +20,14 @@ const TOUCH_HINT = [
   ['[Tab] — вещи', 'Сумка справа вверху — вещи'],
   [/ ?\[Tab\]/, ' Смотри в сумке.'],
 ];
+const STAGES = [
+  [0, 'Въезжаем в лес'],
+  [0.2, 'Сажаем деревья'],
+  [0.45, 'Расставляем мебель'],
+  [0.7, 'Зажигаем лампы'],
+  [0.9, 'Прислушиваемся'],
+  [1, 'Оно уже знает, что ты здесь'],
+];
 const ARROWS = { 'A D': ['left', 'right', '‹', '›'], 'W S': ['forward', 'back', '↑', '↓'] };
 const touchKey = (a, b) => {
   const w = ARROWS[a];
@@ -51,10 +59,10 @@ export class UI {
         <label>Вспышки молний<span class="seg" id="s-flashes"></span></label>
         <p class="note">Если картинка идёт рывками, игра сама снизит чёткость. Не помогло — выбери «Низкое».</p><button data-a="back">Назад</button></div></div>
       <div id="cred" class="lay"><div class="in"><h2>Авторы</h2><div class="list"></div><button data-a="back">Назад</button></div></div>
-      <div id="warn" class="lay"><div><h2>Предупреждение</h2><p>В игре есть вспышки света, резкие громкие звуки и внезапные появления. Вспышки можно ослабить в настройках.</p><p class="how">Игра сохраняется сама. Нужны клавиатура и мышь.</p><button data-a="ok">Понятно, дальше</button></div></div>
-      <div id="load" class="lay on"><div><p>Дом лесника</p><div class="bar"><i></i></div></div></div>`;
+      <div id="warn" class="lay"><div><h2>Предупреждение</h2><p>В игре есть вспышки света, резкие громкие звуки и внезапные появления. Вспышки можно ослабить в настройках.</p><p class="how">Игра сохраняется сама. Нужны клавиатура и мышь.</p><button data-a="ok">Понятно, дальше</button></div></div>`;
     this.$ = {};
     for (const e of r.querySelectorAll('[id]')) this.$[e.id] = e;
+    this.loading();
     r.addEventListener('click', e => {
       const a = e.target.closest('[data-a]')?.dataset.a;
       if (a) {
@@ -74,15 +82,39 @@ export class UI {
     s.opacity = v ? 1 : 0;
   }
   // ---- загрузка и предупреждение
+  loading() {
+    const l = (this.$.load = document.getElementById('load')),
+      beam = l.querySelector('.beam');
+    this.part = 0;
+    // пятно фонаря бродит само, а за мышью или пальцем идёт следом
+    l.addEventListener('pointermove', e => {
+      const r = l.getBoundingClientRect(),
+        x = ((e.clientX - r.left) / r.width - 0.5) * 100,
+        y = ((e.clientY - r.top) / r.height - 0.5) * 100;
+      beam.classList.add('led');
+      beam.style.transform = `translate(${x}cqw, ${y}cqh)`;
+      beam.firstElementChild.style.transform = `translate(${-x}cqw, ${-y}cqh)`;
+    });
+  }
   progress(p) {
-    this.$.load.querySelector('i').style.width = Math.round(p * 100) + '%';
+    const l = this.$.load;
+    this.part = Math.max(this.part, p); // часть файлов добавляется по ходу, полоса назад не едет
+    l.querySelector('i').style.transform = `scaleX(${this.part})`;
+    l.querySelector('b').textContent = Math.round(this.part * 100) + '%';
+    l.querySelector('span').textContent = STAGES.findLast(([a]) => this.part >= a)[1];
+  }
+  loaded() {
+    const l = this.$.load;
+    l.classList.add('off');
+    setTimeout(() => l.remove(), 1600);
   }
   fail(t) {
-    this.$.load.querySelector('div').innerHTML = `<p>${esc(t)}</p>`;
-    this.on('load');
+    const l = this.$.load;
+    l.classList.add('fail');
+    l.querySelector('.what').textContent = t;
   }
   warning() {
-    this.on('load', false);
+    this.loaded();
     this.on('warn');
     this.$.warn.querySelector('button').focus();
     return new Promise(r => {

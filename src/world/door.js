@@ -1,9 +1,44 @@
 // Двери: полотно с филёнками, петли, замок, плавное открывание, столкновения.
 import * as T from 'three';
-import { box } from './build.js';
+import { box, grain } from './build.js';
 import { mat, plain } from '../core/materials.js';
 import { damp } from '../core/util.js';
 
+// филёнка с двух сторон: калёвка спускается от обвязки, дальше ровное поле, скос и плоская середина
+function panel(w, h, th) {
+  const X = w / 2,
+    Y = h / 2,
+    a = th / 2,
+    steps = [
+      [0, a - 0.001],
+      [0.006, a - 0.002],
+      [0.018, a - 0.013],
+      [0.03, a - 0.014],
+      [0.062, a - 0.005],
+    ],
+    pos = [],
+    tri = (...p) => pos.push(...p.flat());
+  for (const s of [1, -1]) {
+    const ring = ([i, z]) => [
+        [-X + i, -Y + i, z * s],
+        [X - i, -Y + i, z * s],
+        [X - i, Y - i, z * s],
+        [-X + i, Y - i, z * s],
+      ],
+      quad = (p, q, r, t) => (s > 0 ? (tri(p, q, r), tri(p, r, t)) : (tri(p, r, q), tri(p, t, r)));
+    for (let k = 1; k < steps.length; k++) {
+      const A = ring(steps[k - 1]),
+        B = ring(steps[k]);
+      for (let i = 0; i < 4; i++) quad(A[i], A[(i + 1) % 4], B[(i + 1) % 4], B[i]);
+    }
+    quad(...ring(steps.at(-1)));
+  }
+  const g = new T.BufferGeometry();
+  g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new T.Float32BufferAttribute(new Float32Array((pos.length / 3) * 2), 2));
+  g.computeVertexNormals();
+  return grain(g, 1.6, h > w * 0.8);
+}
 export class Door {
   // ax: вдоль какой оси стоит закрытая дверь; (x,z) — петля; dir — куда распахивается; flip — петля на дальнем конце
   constructor(g, o) {
@@ -34,6 +69,11 @@ export class Door {
       b.position.set(x * s, y, z);
       b.layers.enable(2);
       r.add(b);
+      if (o.style === 'iron') {
+        // цельный лист: рисунок ржавчины не рвётся на стыках вокруг окошка
+        const { uv, position: p, normal: n } = b.geometry.attributes;
+        for (let i = 0; i < uv.count; i++) if (Math.abs(n.getZ(i)) > 0.7) uv.setXY(i, (p.getX(i) + x * s) / 1.3, (p.getY(i) + y) / 1.3);
+      }
       return b;
     };
     if (o.style === 'iron') {
@@ -62,7 +102,7 @@ export class Door {
       br.rotation.z = 0.5 * s;
       for (const y of [0.28, H - 0.32]) add(0.42, 0.045, th + 0.07, 0.22, y, 0, mat('rust'));
     } else {
-      this.uv = 2.6;
+      this.uv = 1.6;
       const m = mat('paint', { color: 0xf0e6d0, n: 0.6 }),
         st = 0.12;
       add(st, H, th, st / 2, H / 2, 0, m);
@@ -73,13 +113,19 @@ export class Door {
         [H - 0.07, 0.14],
       ])
         add(W - st * 2, h, th, W / 2, y, 0, m);
-      add(W - st * 2, 0.65, th * 0.4, W / 2, 0.53, 0, m);
-      add(W - st * 2, H - 1.12, th * 0.4, W / 2, 1.0 + (H - 1.12) / 2, 0, m);
-      for (const [y, h] of [
-        [0.53, 0.5],
-        [1.0 + (H - 1.12) / 2, H - 1.3],
-      ])
-        add(W - st * 2 - 0.12, h, th * 0.72, W / 2, y, 0, m);
+      // филёнки: тонкий щит и выпуклая середина со скосами, вокруг калёвка
+      for (const [y0, y1] of [
+        [0.2, 0.86],
+        [1.0, H - 0.14],
+      ]) {
+        const pw = W - st * 2,
+          ph = y1 - y0,
+          p = new T.Mesh(panel(pw, ph, th), m);
+        p.position.set((W / 2) * s, (y0 + y1) / 2, 0);
+        p.castShadow = p.receiveShadow = true;
+        p.layers.enable(2);
+        r.add(p);
+      }
     }
     // ручка и накладка
     const br = plain(0x8a7a52, { metalness: 0.6, roughness: 0.42 }),

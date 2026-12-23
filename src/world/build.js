@@ -157,15 +157,27 @@ export class Builder {
     return out;
   }
 }
-export function box(w, h, d, m, uv = 1) {
+// отдельная доска: волокно идёт вдоль длинной стороны, у каждой доски свой кусок рисунка
+let shift = 0;
+export function box(w, h, d, m, uv = 1, along = null) {
   const g = new T.BoxGeometry(w, h, d);
-  const u = g.attributes.uv,
-    n = g.attributes.normal;
-  for (let i = 0; i < u.count; i++) {
-    const a = Math.abs(n.getX(i)) > 0.5 ? [d, h] : Math.abs(n.getY(i)) > 0.5 ? [w, d] : [w, h];
-    u.setXY(i, (u.getX(i) * a[0]) / uv, (u.getY(i) * a[1]) / uv);
-  }
+  // у досок и брусьев волокно на картинке вертикальное, у остального дерева горизонтальное
+  grain(g, uv, along ?? h > w !== /planks|beam/.test(m.name));
   const x = new T.Mesh(g, m);
   x.castShadow = x.receiveShadow = true;
   return x;
+}
+export function grain(g, uv, up) {
+  const u = g.attributes.uv,
+    n = g.attributes.normal,
+    p = g.attributes.position,
+    o = (shift = (shift * 1.37 + 0.31) % 7);
+  for (let i = 0; i < u.count; i++) {
+    const X = Math.abs(n.getX(i)),
+      Y = Math.abs(n.getY(i)),
+      a = X > 0.7 ? [p.getZ(i), p.getY(i)] : Y > 0.7 ? [p.getX(i), p.getZ(i)] : [p.getX(i), p.getY(i)];
+    if (up) a.reverse();
+    u.setXY(i, a[0] / uv + o, a[1] / uv + o * 0.37);
+  }
+  return g;
 }

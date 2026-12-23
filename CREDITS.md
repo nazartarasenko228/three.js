@@ -83,7 +83,8 @@
 | carpets.glb | Carpet | Lucas Garnier | CC BY 4.0 | https://sketchfab.com/3d-models/8001f9f214f94388840f0ce40cd13937 |
 | jacket.glb | Cheap Shearling Jacket #AgisoftClothesChallenge | Thomas Flynn | CC BY 4.0 | https://sketchfab.com/3d-models/7a83e42df056449cae4465039a73a691 |
 | egor.glb | Free Old Man Head | dayinji | CC BY 4.0 | https://sketchfab.com/3d-models/d56a7cdda5e9452b847a8139d939b4d3 |
-| arms.glb, egor.glb (кисти рук) | FPS Arms with Advanced Rig | aidanp | CC BY 4.0 | https://sketchfab.com/3d-models/81706ab4fce644c69fa486de2c6e4953 |
+| arms.glb (руки игрока, рукава свои) | FREE FPS Arms with glove | Alexander_Ovelar | CC BY 4.0 | https://sketchfab.com/3d-models/453e0248925c4c3e807d3d36fe1b916a |
+| egor.glb (кисти рук) | FPS Arms with Advanced Rig | aidanp | CC BY 4.0 | https://sketchfab.com/3d-models/81706ab4fce644c69fa486de2c6e4953 |
 | creature.glb | ZOMBIE. Animation test for the game | stasbelyk13 | CC BY 4.0 | https://sketchfab.com/3d-models/093d4624339c43afb277a2abab9b4735 |
 | lera.glb | Girl In Sun Skirt | Stan | CC BY 4.0 | https://sketchfab.com/3d-models/d5e2244cc1b94029a28881dc4b1ea554 |
 

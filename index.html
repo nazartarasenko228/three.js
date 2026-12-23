@@ -4,13 +4,44 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
     <title>Дом лесника</title>
+    <style>
+      html,
+      body {
+        background: #05090b;
+      }
+    </style>
     <meta
       name="claude:search"
       content="Хоррор-игра от первого лица в браузере, на русском. Осень 1998 года, ночной лес, дом лесника и Существо с чужими голосами. Игрок ищет ключи, аккумулятор и бензин, решает головоломки, прячется и выбирает одну из двух концовок. 3D horror game, survival horror, escape game, клавиатура с мышью или телефон."
     />
   </head>
   <body>
-    <div id="app"><canvas id="c"></canvas></div>
+    <div id="app">
+      <canvas id="c"></canvas>
+      <!-- экран загрузки виден сразу, ещё до скриптов: всё движение на CSS, чтобы не дёргалось, пока грузится игра -->
+      <div id="load">
+        <div class="art">
+          <img class="dark" src="./art/load.jpg" alt="" />
+          <div class="beam"><img src="./art/load-light.jpg" alt="" /></div>
+          <div class="fog"></div>
+          <div class="fog two"></div>
+        </div>
+        <div class="rain"></div>
+        <div class="rain near"></div>
+        <div class="txt">
+          <p class="year">Осень 1998 года</p>
+          <h1>Дом лесника</h1>
+          <div class="say">
+            <p>Знакомый голос ещё не значит, что тебя зовёт человек.</p>
+            <p>С фонариком видно тебе. И тебя тоже видно.</p>
+            <p>Бег слышно далеко. Присядь, если оно рядом.</p>
+            <p>Записки лежат в сумке. Застрял — перечитай.</p>
+          </div>
+          <div class="bar"><i></i></div>
+          <p class="what"><span>Въезжаем в лес</span><b>0%</b></p>
+        </div>
+      </div>
+    </div>
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>

@@ -94,8 +94,285 @@ button:disabled {
   color: #55564f;
   cursor: default;
 }
-/* загрузка и предупреждение */
-#load,
+/* загрузка */
+#load {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: #05090b;
+  font-size: clamp(12px, 1.55cqh + 0.2cqw, 22px);
+  transition: opacity 1.4s;
+  touch-action: none;
+}
+#load.off {
+  opacity: 0;
+  pointer-events: none;
+}
+#load .art {
+  position: absolute;
+  inset: -3%;
+  animation: load-drift 40s ease-in-out infinite alternate;
+}
+#load img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 62% 50%;
+}
+@container (max-aspect-ratio: 1) {
+  #load img {
+    object-position: 84% 50%;
+  }
+}
+/* светлый кадр виден только в круге: круг едет в одну сторону, картинка внутри в обратную */
+#load .beam {
+  --r: max(24cqw, 38cqh);
+  position: absolute;
+  inset: 0;
+  -webkit-mask: radial-gradient(
+    circle at 50% 50%,
+    #000 0,
+    rgba(0, 0, 0, 0.82) calc(var(--r) * 0.42),
+    rgba(0, 0, 0, 0.25) calc(var(--r) * 0.75),
+    transparent var(--r)
+  );
+  mask: radial-gradient(
+    circle at 50% 50%,
+    #000 0,
+    rgba(0, 0, 0, 0.82) calc(var(--r) * 0.42),
+    rgba(0, 0, 0, 0.25) calc(var(--r) * 0.75),
+    transparent var(--r)
+  );
+  animation:
+    load-beam 26s ease-in-out infinite,
+    load-flick 9s linear infinite;
+}
+#load .beam img {
+  animation: load-back 26s ease-in-out infinite;
+}
+#load .beam.led {
+  animation: load-flick 9s linear infinite;
+}
+#load .beam.led img {
+  animation: none;
+}
+#load .beam.led,
+#load .beam.led img {
+  transition: transform 0.25s linear;
+}
+#load .fog {
+  position: absolute;
+  left: 0;
+  bottom: -6%;
+  width: 300%;
+  height: 78%;
+  background: url('/art/fog.png') 0 0 / 33.3334% 100% repeat-x;
+  opacity: 0.5;
+  animation: load-fog 70s linear infinite;
+}
+#load .fog.two {
+  bottom: -22%;
+  opacity: 0.62;
+  animation-duration: 41s;
+  animation-direction: reverse;
+}
+#load .rain {
+  position: absolute;
+  inset: -40% -20%;
+  background: url('/art/rain.png') 0 0 / 420px 420px;
+  opacity: 0.34;
+  animation: load-rain 0.62s linear infinite;
+}
+#load .rain.near {
+  background-size: 760px 760px;
+  opacity: 0.26;
+  animation: load-rain-near 0.55s linear infinite;
+}
+#load .txt {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 0 7cqw 7cqh;
+  background:
+    linear-gradient(0deg, rgba(2, 5, 6, 0.88), rgba(2, 5, 6, 0.42) 34%, transparent 62%),
+    radial-gradient(ellipse at 50% 42%, transparent 48%, rgba(0, 0, 0, 0.62));
+}
+#load h1 {
+  margin: 0;
+  font-weight: 400;
+  font-size: min(4.4em, 13cqw);
+  line-height: 1.05;
+  color: #efe6d2;
+  text-shadow: 0 0 1.2em rgba(226, 164, 90, 0.28);
+}
+#load p {
+  margin: 0;
+}
+#load .year {
+  color: var(--lamp);
+  font-style: italic;
+  margin-bottom: 0.5em;
+}
+#load .say {
+  position: relative;
+  height: 3.2em;
+  margin-top: 1.1em;
+  max-width: 34em;
+}
+#load .say p {
+  position: absolute;
+  inset: 0;
+  color: #b9b5a6;
+  opacity: 0;
+  animation: load-say 26s linear infinite;
+}
+#load .say p:nth-child(2) {
+  animation-delay: 6.5s;
+}
+#load .say p:nth-child(3) {
+  animation-delay: 13s;
+}
+#load .say p:nth-child(4) {
+  animation-delay: 19.5s;
+}
+#load .bar {
+  position: relative;
+  height: 2px;
+  margin-top: 0.9em;
+  background: rgba(207, 202, 187, 0.16);
+}
+#load .bar i {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgba(226, 164, 90, 0.25), var(--lamp));
+  box-shadow: 0 0 14px rgba(226, 164, 90, 0.55);
+  transform: scaleX(0);
+  transform-origin: 0 0;
+  transition: transform 0.7s ease-out;
+}
+#load .what {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 0.7em;
+  color: var(--dim);
+}
+#load .what b {
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+#load.fail .what {
+  color: var(--ink);
+}
+#load.fail .bar {
+  display: none;
+}
+@keyframes load-drift {
+  from {
+    transform: scale(1.02) translate(-0.8%, 0.4%);
+  }
+  to {
+    transform: scale(1.12) translate(1.2%, -1%);
+  }
+}
+@keyframes load-beam {
+  0%,
+  100% {
+    transform: translate(-30cqw, 12cqh);
+  }
+  22% {
+    transform: translate(-4cqw, 2cqh);
+  }
+  40% {
+    transform: translate(16cqw, 8cqh);
+  }
+  58% {
+    transform: translate(35cqw, -2cqh);
+  }
+  80% {
+    transform: translate(4cqw, 20cqh);
+  }
+}
+@keyframes load-back {
+  0%,
+  100% {
+    transform: translate(30cqw, -12cqh);
+  }
+  22% {
+    transform: translate(4cqw, -2cqh);
+  }
+  40% {
+    transform: translate(-16cqw, -8cqh);
+  }
+  58% {
+    transform: translate(-35cqw, 2cqh);
+  }
+  80% {
+    transform: translate(-4cqw, -20cqh);
+  }
+}
+@keyframes load-flick {
+  0%,
+  61%,
+  64%,
+  66%,
+  100% {
+    opacity: 1;
+  }
+  62% {
+    opacity: 0.35;
+  }
+  65% {
+    opacity: 0.6;
+  }
+}
+@keyframes load-fog {
+  to {
+    transform: translateX(-33.3334%);
+  }
+}
+@keyframes load-rain {
+  from {
+    transform: rotate(7deg) translateY(-420px);
+  }
+  to {
+    transform: rotate(7deg) translateY(0);
+  }
+}
+@keyframes load-rain-near {
+  from {
+    transform: rotate(9deg) translateY(-760px);
+  }
+  to {
+    transform: rotate(9deg) translateY(0);
+  }
+}
+@keyframes load-say {
+  0% {
+    opacity: 0;
+    transform: translateY(0.4em);
+  }
+  3%,
+  22% {
+    opacity: 1;
+    transform: none;
+  }
+  25%,
+  100% {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #load .art,
+  #load .fog,
+  #load .rain {
+    animation: none;
+  }
+}
+/* предупреждение */
 #warn,
 #dead,
 #title {
@@ -104,20 +381,6 @@ button:disabled {
   background: #000;
   text-align: center;
 }
-#load .bar {
-  width: min(22em, 60cqw);
-  height: 1px;
-  background: #2a2c29;
-  margin: 1.6em auto 0;
-}
-#load .bar i {
-  display: block;
-  height: 1px;
-  width: 0;
-  background: var(--lamp);
-  transition: width 0.3s;
-}
-#load p,
 #warn p {
   color: var(--dim);
   max-width: 34em;

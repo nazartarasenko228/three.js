@@ -100,7 +100,7 @@ export class Forest {
         refl: 0.5,
         zonePush: '0.',
       });
-      lm[n].userData.depth = depthMat({ wind: 'tree' }, t);
+      lm[n].userData.depth = depthMat({ wind: 'tree', near: 1 }, t);
     }
     this.leafMats = lm;
     TREES.forEach((t, v) => {

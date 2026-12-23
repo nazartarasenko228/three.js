@@ -29,7 +29,7 @@ async function boot() {
   g.bind();
   g.touch = new Touch(g, document.getElementById('app'));
   if (manual) {
-    ui.on('load', false);
+    ui.$.load.remove();
     g.story.begin(fresh());
     ui.hud(true);
     g.engine.fx.fade = 0;

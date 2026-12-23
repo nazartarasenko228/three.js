@@ -2,7 +2,7 @@
 export const CREDITS = [
   [
     'Люди и Существо: исходные модели',
-    'Free Old Man Head — dayinji (CC BY 4.0)\nFPS Arms with Advanced Rig — aidanp (CC BY 4.0)\nZOMBIE. Animation test for the game — stasbelyk13 (CC BY 4.0)\nGirl In Sun Skirt — Stan (CC BY 4.0)\nАнимации: Quaternius, Universal Animation Library 1 и 2 (CC0)\nОдежда, пропорции, материалы и риг доработаны для игры',
+    'Free Old Man Head — dayinji (CC BY 4.0)\nFREE FPS Arms with glove — Alexander_Ovelar (CC BY 4.0)\nFPS Arms with Advanced Rig — aidanp (CC BY 4.0)\nZOMBIE. Animation test for the game — stasbelyk13 (CC BY 4.0)\nGirl In Sun Skirt — Stan (CC BY 4.0)\nАнимации: Quaternius, Universal Animation Library 1 и 2 (CC0)\nОдежда, пропорции, материалы и риг доработаны для игры',
   ],
   [
     'Предметы и окружение',

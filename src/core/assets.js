@@ -10,13 +10,14 @@ import { WEB, packed } from './packs.js';
 
 const BASE = import.meta.env.BASE_URL,
   LIVE = /^(egor|lera|creature|arms)$/;
-// телефону хватает половины размера: память видеочипа там быстро кончается
-const half = t => {
-  if (!TOUCH || !t?.isCompressedTexture || t.userData.half || !(t.image.width >= 1024) || t.mipmaps.length < 3) return t;
-  t.mipmaps.shift();
-  t.image.width >>= 1;
-  t.image.height >>= 1;
-  t.userData.half = true;
+// телефону полный размер ни к чему: память видеочипа там быстро кончается
+const fit = (t, max) => {
+  if (!TOUCH || !t?.isCompressedTexture) return t;
+  while (t.image.width > max && t.mipmaps.length > 3) {
+    t.mipmaps.shift();
+    t.image.width >>= 1;
+    t.image.height >>= 1;
+  }
   return t;
 };
 export class Assets {
@@ -50,7 +51,7 @@ export class Assets {
   texture(name) {
     return this.track(
       this.ktx2(`textures/${name}.ktx2`).then(t => {
-        half(t);
+        fit(t, 1024);
         t.wrapS = t.wrapT = T.RepeatWrapping;
         t.anisotropy = this.aniso;
         t.needsUpdate = true;
@@ -73,7 +74,14 @@ export class Assets {
         if (!LIVE.test(name)) this.still(g);
         g.scene.updateMatrixWorld(true);
         g.scene.traverse(o => {
-          if (o.isMesh) for (const m of [o.material].flat()) this.prep(m);
+          if (o.isMesh)
+            for (const m of [o.material].flat())
+              this.prep(
+                m,
+                name === 'arms'
+                  ? { wet: 0.3, hand: 1 }
+                  : { wet: 1, ...(/^(egor|lera|creature|flashlight)$/.test(name) ? {} : { det: [2, 0.32, 0.32, 0.14] }) }
+              );
         });
         this.models[name] = g;
         g.box = new T.Box3().setFromObject(g.scene);
@@ -109,9 +117,10 @@ export class Assets {
       o.parent.remove(o);
     }
   }
-  prep(m) {
+  prep(m, opts) {
     if (m.userData.patched) return;
-    for (const k of ['map', 'normalMap', 'roughnessMap', 'emissiveMap']) if (m[k]) half(m[k]).anisotropy = this.aniso;
+    for (const k of ['map', 'normalMap', 'roughnessMap', 'emissiveMap'])
+      if (m[k]) fit(m[k], k === 'map' || opts.hand ? 1024 : 512).anisotropy = this.aniso;
     m.metalness = Math.min(m.metalness, 0.65);
     m.envMap = null;
     if (m.transparent && !m.alphaTest && m.opacity >= 0.99 && !/Beard|Eyebrows|Eyelashes|Windows|Scene/i.test(m.name)) {
@@ -119,7 +128,7 @@ export class Assets {
       m.depthWrite = true;
       if (m.map) m.alphaTest = 0.35;
     } // лишняя прозрачность ломает порядок отрисовки
-    if (m.isMeshStandardMaterial) patch(m, { wet: 1 });
+    if (m.isMeshStandardMaterial) patch(m, opts);
   }
   // копия модели, приведённая к нужному размеру и поставленная основанием в ноль
   get(name, o = {}) {

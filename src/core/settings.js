@@ -65,7 +65,7 @@ export const QUALITY = {
   },
 };
 if (TOUCH) Object.assign(QUALITY.low, { moon: 768, grass: 700, grassR: 11, far: 50, lod0: 7, lod1: 20, rain: 900, fogSteps: 6 });
-export const settings = { volume: 0.85, sens: 1, bright: 1, quality: TOUCH ? 'low' : 'medium', flashes: true, subs: true };
+export const settings = { volume: 0.85, sens: 1, bright: TOUCH ? 1.25 : 1.1, quality: TOUCH ? 'low' : 'medium', flashes: true, subs: true };
 try {
   Object.assign(settings, JSON.parse(localStorage.getItem(KEY) || '{}'));
 } catch {

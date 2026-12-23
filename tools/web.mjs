@@ -1,9 +1,10 @@
-// Лёгкая сборка для публикации одной страницей: npm run web → dist-web (около 50 МБ вместо 130).
+// Лёгкая сборка для публикации одной страницей: npm run web → dist-web (около 110 МБ в текстовой упаковке).
 // Карты нормалей теряют верхний уровень детализации, GLB и KTX2 упакованы в JSON (src/core/packs.js),
 // звуки склеены в один OGG и один MP3 для старых Safari. Нужен ffmpeg.
 import fs from 'fs';
 import path from 'path';
 import os from 'os';
+import { createHash } from 'crypto';
 import { execFile, execFileSync } from 'child_process';
 import { promisify } from 'util';
 import { fileURLToPath } from 'url';
@@ -83,18 +84,21 @@ function glb(b) {
   c.write('BIN\0', 4);
   return Buffer.concat([h, t, c, ...parts]);
 }
+// там, куда игрок не смотрит в упор, рельефа 512 хватает: вблизи его дополняет слой мелких деталей
+const COARSE = /^(roof|rust|beam|concrete|concrete2|planks)_n/,
+  tex = (b, n) => (COARSE.test(n) ? slim(slim(b)) : slim(b));
 const packs = [],
   where = {};
 let pack = null,
   weight = 0;
 for (const [dir, ext, f] of [
-  ['textures', '.ktx2', slim],
+  ['textures', '.ktx2', tex],
   ['models', '.glb', glb],
 ])
   for (const n of fs.readdirSync(path.join(out, dir)))
     if (n.endsWith(ext)) {
       const p = path.join(out, dir, n),
-        b = f(fs.readFileSync(p));
+        b = f(fs.readFileSync(p), n);
       if (!pack || weight + b.length > 5e6) {
         packs.push((pack = {}));
         weight = 0;
@@ -104,8 +108,17 @@ for (const [dir, ext, f] of [
       weight += b.length;
       fs.rmSync(p);
     }
-packs.forEach((p, i) => fs.writeFileSync(path.join(out, `pack-${i}.json`), JSON.stringify(p)));
-fs.writeFileSync(path.join(out, 'packs.json'), JSON.stringify(where));
+// имя файла — отпечаток содержимого: новая версия страницы не подхватит старые ресурсы из кэша
+const save = (n, o) => {
+  const t = JSON.stringify(o),
+    f = `${n}-${createHash('sha256').update(t).digest('hex').slice(0, 10)}.json`;
+  fs.writeFileSync(path.join(out, f), t);
+  return f;
+};
+const files = packs.map(p => save('pack', p));
+for (const n in where) where[n] = files[where[n]];
+const html = path.join(out, 'index.html');
+fs.writeFileSync(html, fs.readFileSync(html, 'utf8').replace('</head>', `  <meta name="packs" content="${save('packs', where)}" />\n  </head>`));
 fs.rmdirSync(path.join(out, 'models'));
 
 // звуки

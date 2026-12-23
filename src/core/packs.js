@@ -18,8 +18,9 @@ const bytes = s => {
 let index = null;
 const open = new Map();
 export async function packed(name) {
-  const at = (await (index ||= json(BASE + 'packs.json')))[name];
-  if (!open.has(at)) open.set(at, json(`${BASE}pack-${at}.json`));
+  // имя оглавления стоит в index.html: у каждой сборки свои файлы, старая и новая страницы их не путают
+  const at = (await (index ||= json(BASE + document.querySelector('meta[name=packs]').content)))[name];
+  if (!open.has(at)) open.set(at, json(BASE + at));
   const p = await open.get(at),
     s = p[name];
   delete p[name]; // строка больше не нужна, память отдаём сразу

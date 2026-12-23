@@ -54,7 +54,7 @@ const TEX = [
   'ground',
 ]
   .flatMap(n => [n + '_c', n + '_n'])
-  .concat('leaf_spruce', 'leaf_birch', 'leaf_oak');
+  .concat('detail', 'leaf_spruce', 'leaf_birch', 'leaf_oak');
 const MODELS =
   'car lantern kerolamp flashlight generator jerrycan battery key keys18 carkeys padlock safe p305 radio boombox cassette alarm grandclock wallclock secretary chestcab bed potbelly gasstove sink fridge table table2 chair rocking desk desklamp cupboard dresser bookcase books candle candles well fusebox wardrobe shelf barrels crate tarpcrate axe shovel logpile stump deadlog firewood rocks fern bush coatrack kettle samovar mug pan crock tv boots curtains teddy shotgun sofa bulb fence cloth deadtree coat matryoshka bucket carpet carpets jacket egor creature lera arms'.split(
     ' '
@@ -83,6 +83,7 @@ export class Game {
       loadFonts(),
     ]);
     setTextures(a.tex);
+    U.uDet.value = a.tex.detail;
     await new Promise(r => setTimeout(r));
     await this.buildWorld();
   }
