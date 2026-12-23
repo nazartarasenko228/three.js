@@ -1,0 +1,25 @@
+{
+  "name": "dom-lesnika",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "«Дом лесника» — атмосферный хоррор от первого лица на Three.js",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "start": "vite build && vite preview --open",
+    "test": "node tests/run.mjs",
+    "photos": "node tools/photos.mjs"
+  },
+  "dependencies": {
+    "@fontsource/bad-script": "^5.3.1",
+    "@fontsource/caveat": "^5.3.1",
+    "@fontsource/marck-script": "^5.3.1",
+    "@fontsource/pt-serif": "^5.3.1",
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "vite": "^8.4.5"
+  }
+}
