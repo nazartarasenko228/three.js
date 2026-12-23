@@ -278,7 +278,8 @@ export function makeLera(g, egor) {
   a.m.traverse(k => {
     if (/Object_(85|93)$/.test(k.name)) k.visible = false;
   });
-  strip(a, /Object_(83|87)$/, 1.37, 'StandingPose');
+  // под пальто ниже ворота остаются только кисти, голени и ступни
+  strip(a, /Object_(83|87)$/, (n, v) => v.y < 1.37 && !/hand|thumb|index|middle|ring|pinky|calf|foot|ball/.test(n), 'StandingPose');
   return a;
 }
 export function makeCreature(g) {
@@ -292,28 +293,28 @@ export function makeCreature(g) {
   });
   return a;
 }
-// отражение Андрея: куртка до колен с поднятым капюшоном, лицо в тени
-export function makeAndrei(g) {
+// Андрей: куртка до бёдер с поднятым капюшоном, лицо в тени. own — не отражение, а то, что он видит, опустив взгляд:
+// без головы и рук, руки у него отдельные, см. player/hands.js
+export function makeAndrei(g, own = false) {
   const a = new Actor(g, 'egor', { h: 1.8, rest: 'stand', head: ['neck_01', 'Head'] });
+  const opts = own ? { wet: 0, self: 0.1, me: 1 } : { wet: 0, self: 1e-9 };
   a.m.traverse(k => {
     if (!k.isMesh) return;
-    k.layers.set(3);
+    k.layers.set(own ? 4 : 3);
     k.castShadow = false;
-    if (/beard/.test(k.name)) k.visible = false;
+    if (/beard/.test(k.name) || (own && /head|hand|hood/.test(k.name))) k.visible = false;
     if (k.name === 'coat') {
       k.geometry.computeBoundingBox();
       const { min, max } = k.geometry.boundingBox,
         hem = min.y + (max.y - min.y) * 0.5;
-      reshape(k, (x, y, z) => [x, y < hem ? hem - (hem - y) * 0.45 : y, z]);
+      reshape(k, (x, y, z) => [x, y < hem ? hem - (hem - y) * 0.2 : y, z]);
     }
     if (k.name === 'hood') {
       sew(k);
       reshape(k, (x, y, z) => [x * 0.9, y - 0.03, z + 0.075]);
     }
     // в доме он уже обсох: мокрый блеск на капюшоне и лице не нужен
-    k.material = Array.isArray(k.material)
-      ? k.material.map(m => g.assets.own(m, { patch: { wet: 0, self: 1 } }))
-      : g.assets.own(k.material, { patch: { wet: 0, self: 1 } });
+    k.material = Array.isArray(k.material) ? k.material.map(m => g.assets.own(m, { patch: opts })) : g.assets.own(k.material, { patch: opts });
     for (const m of [k.material].flat()) {
       if (/head/.test(k.name)) {
         m.color.setRGB(0.012, 0.01, 0.009);
@@ -322,16 +323,21 @@ export function makeAndrei(g) {
       }
       if (/hand/.test(k.name)) m.color.setRGB(0.5, 0.42, 0.36);
       if (/coat|hood/.test(k.name)) {
-        m.color.setRGB(0.4, 0.44, 0.4);
+        // себя он видит вплотную и почти без света, поэтому ткань светлее
+        if (own) m.color.setRGB(1.9, 2.6, 3);
+        else m.color.setRGB(0.4, 0.44, 0.4);
         m.roughness = 1;
         m.roughnessMap = null;
         m.side = T.DoubleSide;
       }
       if (/trousers/.test(k.name)) {
-        m.color.setRGB(0.1, 0.11, 0.14);
+        if (own) m.color.setRGB(0.04, 0.045, 0.06);
+        else m.color.setRGB(0.1, 0.11, 0.14);
         m.roughness = 0.95;
       }
     }
   });
+  if (own)
+    strip(a, /^coat$/, (n, v) => /lowerarm|hand|thumb|index|middle|ring|pinky|neck|head/i.test(n) || (/upperarm/.test(n) && v.y < 1.25), 'stand');
   return a;
 }

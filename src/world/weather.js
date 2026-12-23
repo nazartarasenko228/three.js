@@ -82,7 +82,7 @@ export class Weather {
     );
     this.drops.frustumCulled = false;
     this.drops.renderOrder = 60;
-    scene.add(this.drops);
+    game.engine.over.add(this.drops);
     // брызги от земли
     const M = 420,
       s = new T.InstancedBufferGeometry(),
@@ -106,7 +106,7 @@ export class Weather {
     );
     this.splash.frustumCulled = false;
     this.splash.renderOrder = 61;
-    scene.add(this.splash);
+    game.engine.over.add(this.splash);
   }
   strike(power = 1, delay = 0.7 + Math.random() * 2.4) {
     const s = this.seq;

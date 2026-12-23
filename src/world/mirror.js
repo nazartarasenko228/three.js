@@ -30,6 +30,20 @@ export class Mirror {
     g.scene.add(this.mesh);
     g.engine.hooks.push(() => this.render());
   }
+  // фонарик в руке отражения
+  torch() {
+    const g = this.g;
+    const t = (this.lamp = new T.Group());
+    t.add(g.assets.get('flashlight', { d: 0.21, center: true, cast: false }));
+    const eye = new T.Mesh(new T.CircleGeometry(0.021, 20), new T.MeshBasicMaterial({ color: new T.Color(9, 8, 6) }));
+    eye.position.z = -0.107;
+    eye.rotation.y = Math.PI;
+    t.add(eye);
+    this.lens = eye;
+    t.traverse(o => o.layers.set(3));
+    t.visible = false;
+    g.scene.add(t);
+  }
   // Андрей в отражении: повторяет шаг, поворот и фонарь игрока, виден только камере зеркала
   self(show) {
     const g = this.g,
@@ -43,17 +57,7 @@ export class Mirror {
       }
       return;
     }
-    if (!this.lamp) {
-      const t = (this.lamp = new T.Group());
-      t.add(g.assets.get('flashlight', { d: 0.21, center: true, cast: false }));
-      const eye = new T.Mesh(new T.CircleGeometry(0.021, 20), new T.MeshBasicMaterial({ color: new T.Color(9, 8, 6) }));
-      eye.position.z = -0.107;
-      eye.rotation.y = Math.PI;
-      t.add(eye);
-      this.lens = eye;
-      t.traverse(o => o.layers.set(3));
-      g.scene.add(t);
-    }
+    if (!this.lamp) this.torch();
     A.show();
     const mv = P.speed > 0.35,
       lit = P.torchOn && P.hasTorch;
@@ -67,6 +71,8 @@ export class Mirror {
       this.lamp.quaternion.setFromUnitVectors(new T.Vector3(0, 0, -1), L.dir);
     }
     this.lens.visible = lit && L.k > 0.2;
+    A.root.updateMatrixWorld(true);
+    this.lamp.updateMatrixWorld(true);
   }
   render() {
     const e = this.g.engine,

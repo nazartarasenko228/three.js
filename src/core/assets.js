@@ -5,6 +5,7 @@ import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { clone as skelClone } from 'three/addons/utils/SkeletonUtils.js';
 import { patch } from './materials.js';
+import { fuse } from './fuse.js';
 import { TOUCH } from './settings.js';
 import { WEB, packed } from './packs.js';
 
@@ -80,9 +81,11 @@ export class Assets {
                 m,
                 name === 'arms'
                   ? { wet: 0.3, hand: 1 }
-                  : { wet: 1, ...(/^(egor|lera|creature|flashlight)$/.test(name) ? {} : { det: [2, 0.32, 0.32, 0.14] }) }
+                  : { wet: 1, ...(/^(egor|lera|creature|flashlight)$/.test(name) ? {} : { det: [2, 0.32, 0.32, 0.14] }) },
+                name
               );
         });
+        if (!LIVE.test(name)) fuse(g.scene);
         this.models[name] = g;
         g.box = new T.Box3().setFromObject(g.scene);
         return g;
@@ -117,13 +120,23 @@ export class Assets {
       o.parent.remove(o);
     }
   }
-  prep(m, opts) {
+  prep(m, opts, name) {
     if (m.userData.patched) return;
     for (const k of ['map', 'normalMap', 'roughnessMap', 'emissiveMap'])
       if (m[k]) fit(m[k], k === 'map' || opts.hand ? 1024 : 512).anisotropy = this.aniso;
     m.metalness = Math.min(m.metalness, 0.65);
     m.envMap = null;
-    if (m.transparent && !m.alphaTest && m.opacity >= 0.99 && !/Beard|Eyebrows|Eyelashes|Windows|Scene/i.test(m.name)) {
+    if (m.transmission > 0) {
+      // настоящее преломление заставляет движок рисовать весь мир дважды, даже ради линзы фонарика
+      m.transmission = 0;
+      if (name !== 'flashlight') {
+        m.transparent = true;
+        m.depthWrite = false;
+        m.opacity = Math.min(m.opacity, 0.3);
+        m.userData.glass = true;
+      }
+    }
+    if (m.transparent && !m.userData.glass && !m.alphaTest && m.opacity >= 0.99 && !/Beard|Eyebrows|Eyelashes|Windows|Scene/i.test(m.name)) {
       m.transparent = false;
       m.depthWrite = true;
       if (m.map) m.alphaTest = 0.35;
@@ -146,14 +159,21 @@ export class Assets {
     else s.position.multiplyScalar(k);
     w.userData.size = z.multiplyScalar(k);
     w.name = name;
+    const own = new Map(),
+      mine = m => own.get(m) || own.set(m, this.own(m, o)).get(m);
     w.traverse(x => {
       if (x.isMesh) {
-        x.castShadow = o.cast !== false;
+        x.castShadow = o.cast !== false && !x.material.userData?.glass;
         x.receiveShadow = true;
-        if (o.own) x.material = Array.isArray(x.material) ? x.material.map(m => this.own(m, o)) : this.own(x.material, o);
+        if (o.own) x.material = Array.isArray(x.material) ? x.material.map(mine) : mine(x.material);
       }
     });
     w.updateMatrixWorld(true);
+    // детали предмета друг относительно друга не двигаются, двигается весь предмет
+    if (!o.skinned)
+      s.traverse(x => {
+        if (x !== s) x.matrixAutoUpdate = false;
+      });
     return w;
   }
   own(m, o) {

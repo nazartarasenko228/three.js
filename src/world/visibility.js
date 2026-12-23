@@ -29,10 +29,11 @@ export class Visibility {
     if (p.x > -5.5 && p.x < 5.5 && Math.abs(p.z) < 4.5) return p.y < 0.4 ? 'cellar' : p.y > 3.1 ? 'attic' : 'hall';
     return 'out';
   }
-  add(o, room) {
+  // far — с какого расстояния предмет уже не разглядеть
+  add(o, room, far) {
     const s = o.userData.size,
       r = s ? Math.max(s.x, s.y, s.z) : 1;
-    this.items.push({ o, room: room || this.roomOf(o.position), far: Math.min(75, 9 + r * 26), want: true });
+    this.items.push({ o, room: room || this.roomOf(o.position), far: far || Math.min(75, 9 + r * 26), want: true });
   }
   update(eye) {
     const g = this.g,
@@ -71,6 +72,13 @@ export class Visibility {
       it.vis = v;
       it.o.visible = v && it.o.userData.hidden !== true;
     }
+    // персонаж за стеной живёт своей жизнью, но не рисуется
+    for (const k in g.actors) {
+      const A = g.actors[k],
+        r = A.root.visible ? this.roomOf(A.root.position) : null;
+      A.inner.visible = k === 'andrei' || (r === 'out' ? !under && views : see.has(r));
+    }
+    for (const d of g.doors) d.root.visible = d.name === 'cell' || d.name === 'basement' || !under;
     const f = !under;
     g.forest.root.visible = f;
     g.terrain.root.visible = f;

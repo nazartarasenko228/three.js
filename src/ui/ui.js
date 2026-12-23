@@ -25,7 +25,8 @@ const STAGES = [
   [0.2, 'Сажаем деревья'],
   [0.45, 'Расставляем мебель'],
   [0.7, 'Зажигаем лампы'],
-  [0.9, 'Прислушиваемся'],
+  [0.82, 'Прогреваем видеокарту'],
+  [0.94, 'Прислушиваемся'],
   [1, 'Оно уже знает, что ты здесь'],
 ];
 const ARROWS = { 'A D': ['left', 'right', '‹', '›'], 'W S': ['forward', 'back', '↑', '↓'] };
@@ -43,7 +44,7 @@ export class UI {
     (this.app = document.getElementById('app')).append(r);
     r.innerHTML = `
       <div id="hud"><div id="dot"></div><div id="prompt"></div><div id="goal"></div><div id="hint"></div><div id="save">Сохранено</div><div id="keys"></div><div id="slots"></div><div id="doc"></div><div id="ask" role="listbox"></div></div>
-      <div id="subs" aria-live="polite"></div><div id="skip"></div>
+      <div id="fps"></div><div id="subs" aria-live="polite"></div><div id="skip"></div>
       <div id="title" class="lay"><div></div></div>
       <div id="dead" class="lay"><p>Оно запомнило твой голос</p></div>
       <div id="roll" class="lay"><div class="mv"></div></div>
@@ -55,9 +56,11 @@ export class UI {
         <label>Мышь<input type="range" id="s-sens" min="0.2" max="2.5" step="0.05"><output></output></label>
         <label>Яркость<input type="range" id="s-bright" min="0.6" max="1.8" step="0.05"><output></output></label>
         <label>Графика<span class="seg" id="s-quality"></span></label>
+        <label>Чёткость<span class="seg" id="s-sharp"></span></label>
+        <label>Счётчик кадров<span class="seg" id="s-fps"></span></label>
         <label>Субтитры<span class="seg" id="s-subs"></span></label>
         <label>Вспышки молний<span class="seg" id="s-flashes"></span></label>
-        <p class="note">Если картинка идёт рывками, игра сама снизит чёткость. Не помогло — выбери «Низкое».</p><button data-a="back">Назад</button></div></div>
+        <p class="note">«Авто» снижает чёткость, только если видеокарта долго не справляется. Рывки остались — выбери графику «Низкое».</p><p class="note gpu"></p><button data-a="back">Назад</button></div></div>
       <div id="cred" class="lay"><div class="in"><h2>Авторы</h2><div class="list"></div><button data-a="back">Назад</button></div></div>
       <div id="warn" class="lay"><div><h2>Предупреждение</h2><p>В игре есть вспышки света, резкие громкие звуки и внезапные появления. Вспышки можно ослабить в настройках.</p><p class="how">Игра сохраняется сама. Нужны клавиатура и мышь.</p><button data-a="ok">Понятно, дальше</button></div></div>`;
     this.$ = {};
@@ -115,6 +118,13 @@ export class UI {
   }
   warning() {
     this.loaded();
+    const kind = this.gpu();
+    if (kind === 'soft' || (kind === 'weak' && !this.touchOn)) {
+      const p = document.createElement('p');
+      p.className = 'slow';
+      p.textContent = this.$.set.querySelector('.gpu').textContent;
+      this.$.warn.querySelector('button').before(p);
+    }
     this.on('warn');
     this.$.warn.querySelector('button').focus();
     return new Promise(r => {
@@ -223,6 +233,16 @@ export class UI {
       'quality',
       Object.entries(QUALITY).map(([k, q]) => [k, q.name])
     );
+    seg('sharp', [
+      ['auto', 'Авто'],
+      ['0.75', '75%'],
+      ['1', '100%'],
+      ['1.5', '150%'],
+    ]);
+    seg('fps', [
+      [true, 'Есть'],
+      [false, 'Нет'],
+    ]);
     seg('subs', [
       [true, 'Есть'],
       [false, 'Нет'],
@@ -327,6 +347,34 @@ export class UI {
     if (t) this.$.skip.innerHTML = t;
     if (t) this.$.skip.dataset.k = 'skip';
     this.show('skip', !!t);
+  }
+  // счётчик кадров: среднее за полсекунды и самый долгий кадр
+  fps(ms) {
+    const f = (this.f ||= { n: 0, t: 0, top: 0 });
+    f.n++;
+    f.t += ms;
+    f.top = Math.max(f.top, ms);
+    if (f.t < 500) return;
+    if (settings.fps) {
+      const e = this.g.engine;
+      this.$.fps.textContent = `${Math.round((f.n * 1000) / f.t)} FPS, дольше всего ${Math.round(f.top)} мс, ${e.w}×${e.h}`;
+    }
+    this.$.fps.hidden = !settings.fps;
+    f.n = f.t = f.top = 0;
+  }
+  // какая видеокарта досталась браузеру: на ноутбуках он часто берёт встроенную
+  gpu() {
+    const { name, kind } = this.g.engine.gpu(),
+      n = this.$.set.querySelector('.gpu'),
+      how = 'Windows: Параметры → Система → Дисплей → Графика → добавь браузер → «Высокая производительность», потом перезапусти его.';
+    n.textContent = !name
+      ? ''
+      : kind === 'soft'
+        ? `Браузер рисует процессором (${name}), поэтому всё тормозит. Включи в его настройках «Использовать аппаратное ускорение» и перезапусти.`
+        : kind === 'weak'
+          ? `Видеокарта: ${name}. Это встроенная. Если в компьютере есть мощная, отдай её браузеру. ${how}`
+          : `Видеокарта: ${name}`;
+    return kind;
   }
   tick(dt) {
     this.g.touch?.tick();

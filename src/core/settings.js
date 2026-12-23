@@ -5,8 +5,8 @@ const KEY = 'dom-lesnika.settings';
 export const QUALITY = {
   low: {
     name: 'Низкое',
-    scale: 0.7,
-    msaa: 0,
+    scale: 0.8,
+    lines: 900, // больше строк на экране эта графика не рисует, остальное растягивается
     moon: 1024,
     spot: 512,
     moonEvery: 3,
@@ -25,8 +25,8 @@ export const QUALITY = {
   },
   medium: {
     name: 'Среднее',
-    scale: 1.0,
-    msaa: 0,
+    scale: 1,
+    lines: 1440,
     moon: 1536,
     spot: 1024,
     moonEvery: 2,
@@ -46,7 +46,7 @@ export const QUALITY = {
   high: {
     name: 'Высокое',
     scale: 1.25,
-    msaa: 4,
+    lines: 1800,
     moon: 2048,
     spot: 1024,
     moonEvery: 1,
@@ -64,8 +64,21 @@ export const QUALITY = {
     bloom: 6,
   },
 };
-if (TOUCH) Object.assign(QUALITY.low, { moon: 768, grass: 700, grassR: 11, far: 50, lod0: 7, lod1: 20, rain: 900, fogSteps: 6 });
-export const settings = { volume: 0.85, sens: 1, bright: TOUCH ? 1.25 : 1.1, quality: TOUCH ? 'low' : 'medium', flashes: true, subs: true };
+if (TOUCH) {
+  Object.assign(QUALITY.low, { scale: 1, lines: 540, moon: 768, grass: 700, grassR: 11, far: 50, lod0: 7, lod1: 20, rain: 900, fogSteps: 6 });
+  QUALITY.medium.lines = 720;
+  QUALITY.high.lines = 1080;
+}
+export const settings = {
+  volume: 0.85,
+  sens: 1,
+  bright: TOUCH ? 1.25 : 1.1,
+  quality: TOUCH ? 'low' : 'medium',
+  sharp: 'auto',
+  fps: false,
+  flashes: true,
+  subs: true,
+};
 try {
   Object.assign(settings, JSON.parse(localStorage.getItem(KEY) || '{}'));
 } catch {

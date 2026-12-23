@@ -4,6 +4,7 @@ import { clamp, damp, lerp } from '../core/util.js';
 import { settings } from '../core/settings.js';
 import { groundMix, BOUNDS } from '../world/layout.js';
 import { Hands } from './hands.js';
+import { Body } from './body.js';
 
 const R = 0.27;
 export class Player {
@@ -39,6 +40,10 @@ export class Player {
     this.breathT = 0;
     this.air = 0;
   }
+  // тело строится из моделей персонажей, поэтому позже самого игрока
+  dress() {
+    this.body = new Body(this.g);
+  }
   teleport(x, y, z, yaw = this.yaw, pitch = 0) {
     this.pos.set(x, y, z);
     this.vel.set(0, 0, 0);
@@ -65,6 +70,35 @@ export class Player {
     if (this.surf !== 'ground') return this.surf;
     const m = groundMix(this.pos.x, this.pos.z);
     return m[3] > 0.5 ? 'stone' : m[0] > 0.45 ? 'mud' : 'leaf';
+  }
+  // положение между шагами логики, см. core/smooth.js
+  before() {
+    const b = (this.was ||= { p: new T.Vector3(), q: new T.Vector3() });
+    b.p.copy(this.pos);
+    b.bob = this.bob;
+    b.crouch = this.crouch;
+  }
+  after() {
+    const b = this.was;
+    b.q.copy(this.pos);
+    b.b1 = this.bob;
+    b.c1 = this.crouch;
+  }
+  between(k) {
+    const b = this.was;
+    if (!b || this.hidden || !this.pos.equals(b.q)) return;
+    b.on = true;
+    if (b.p.distanceToSquared(b.q) < 0.09) this.pos.lerpVectors(b.p, b.q, k);
+    this.bob = lerp(b.bob, b.b1, k);
+    this.crouch = lerp(b.crouch, b.c1, k);
+  }
+  restore() {
+    const b = this.was;
+    if (!b?.on) return;
+    b.on = false;
+    this.pos.copy(b.q);
+    this.bob = b.b1;
+    this.crouch = b.c1;
   }
   tick(dt, input) {
     const g = this.g,
@@ -213,6 +247,7 @@ export class Player {
     const wall = this.mode === 'play' ? clamp(1 - (this.wallD ?? 9) / 0.75) : 0;
     this.wallK = damp(this.wallK || 0, wall, 8, dt);
     const inHide = this.mode === 'hide';
+    this.body?.update(dt);
     this.hands.update(dt, {
       mode: this.mode === 'ui' ? 'play' : this.mode,
       t: g.time,
@@ -225,6 +260,7 @@ export class Player {
       torch: this.torchOn,
       fear: this.fear,
       wall: this.wallK,
+      body: this.body,
       hideHands: inHide || this.mode === 'menu',
     });
     this.dy = this.dp = 0;

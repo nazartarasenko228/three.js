@@ -43,6 +43,7 @@ export class Lights {
     this.lamps = [];
     this.zones = [];
     this.keyLamp = null;
+    this.kp = new T.Vector3(); // где стояла лампа, когда её тень рисовали в прошлый раз
     this.keyOverride = null;
     this.t = 0;
     for (const l of [this.moon, this.torch, this.key]) l.shadow.autoUpdate = false;
@@ -67,9 +68,9 @@ export class Lights {
     const z = { name, min: new T.Vector3(...min), max: new T.Vector3(...max), amb: new T.Vector3(...amb), extra: new T.Vector3() };
     const i = this.zones.push(z) - 1;
     if (i >= NZ) throw new Error('слишком много зон');
-    U.uZMin.value[i].copy(z.min);
-    U.uZMax.value[i].copy(z.max);
-    U.uZAmb.value[i].copy(z.amb);
+    U.uZMin.list[i].copy(z.min);
+    U.uZMax.list[i].copy(z.max);
+    U.uZAmb.list[i].copy(z.amb);
     return z;
   }
   zoneAt(p) {
@@ -123,8 +124,10 @@ export class Lights {
     m.target.position.set(ax, 0, az);
     m.position.copy(m.target.position).addScaledVector(this.moonDir, 48);
     m.intensity = this.moonI + this.boost * 5.5;
-    const deep = eye.y < -0.4;
-    m.shadow.needsUpdate = f < 5 || (!deep && f % Q.moonEvery === 0);
+    const deep = eye.y < -0.4,
+      inside = !!this.zoneAt(eye);
+    // из дома луна видна только в окна: её тени обновляются реже
+    m.shadow.needsUpdate = f < 5 || (!deep && f % (inside ? Q.moonEvery * 3 : Q.moonEvery) === 0);
     // лампы
     const act = [];
     for (const l of this.lamps) {
@@ -163,7 +166,8 @@ export class Lights {
       K.decay = s.decay ?? 1.6;
       K.color.copy(kl.color);
       K.intensity = (s.I ?? kl.I * 2) * kl.now * this.kFade;
-      K.shadow.needsUpdate = f % 2 === 0 || this.kFade < 0.5;
+      K.shadow.needsUpdate = this.kFade < 0.5 || f % (this.live || kl.pos.distanceToSquared(this.kp) > 1e-6 ? 2 : 12) === 1; // не в тот же кадр, что луна
+      this.kp.copy(kl.pos);
     } else K.intensity = 0;
     let i = 1;
     for (const l of act) {
@@ -173,7 +177,7 @@ export class Lights {
     }
     for (; i < NP; i++) {
       this.pts[i].intensity = 0;
-      U.uPLMin.value[i].w = 0;
+      U.uPLMin.list[i].w = 0;
     }
     // фонарик и его отражение от стен
     const L = this.torch;
@@ -187,17 +191,17 @@ export class Lights {
         this.slot(0, torch.hit, L.color, 0.42 * torch.k * clamp(1.4 - torch.hitD * 0.07, 0.15, 1.2), 5.5, torch.box, torch.box ? 0.008 : 0.0);
       else {
         this.pts[0].intensity = 0;
-        U.uPLMin.value[0].w = 0;
+        U.uPLMin.list[0].w = 0;
       }
     } else {
       L.intensity = 0;
       this.pts[0].intensity = 0;
-      U.uPLMin.value[0].w = 0;
+      U.uPLMin.list[0].w = 0;
     }
     // глаза привыкают к темноте: без фонарика в комнате постепенно проступают очертания
     this.eyes = damp(this.eyes || 0, torch?.k > 0.05 ? 0 : 1, torch?.k > 0.05 ? 4 : 0.7, dt);
     this.zones.forEach((z, k) => {
-      const c = U.uZAmb.value[k]
+      const c = U.uZAmb.list[k]
         .copy(z.amb)
         .add(z.extra)
         .multiplyScalar(1 + this.boost * 0.4 + this.eyes * 1.3);
@@ -212,8 +216,8 @@ export class Lights {
     p.color.copy(col);
     p.intensity = I;
     p.distance = R;
-    const a = U.uPLMin.value[i],
-      b = U.uPLMax.value[i];
+    const a = U.uPLMin.list[i],
+      b = U.uPLMax.list[i];
     if (box) {
       a.set(box[0], box[1], box[2], bounce);
       b.set(box[3], box[4], box[5]);
@@ -245,9 +249,9 @@ export class Lights {
       const p = this.pts[k + 1];
       u.uPP.value[k].copy(p.position);
       u.uPC.value[k].set(p.color.r, p.color.g, p.color.b).multiplyScalar(p.intensity);
-      const a = U.uPLMin.value[k + 1];
+      const a = U.uPLMin.list[k + 1];
       u.uPMin.value[k].set(a.x, a.y, a.z);
-      u.uPMax.value[k].copy(U.uPLMax.value[k + 1]);
+      u.uPMax.value[k].copy(U.uPLMax.list[k + 1]);
     }
   }
 }

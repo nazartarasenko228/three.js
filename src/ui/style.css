@@ -475,6 +475,20 @@ button:disabled {
   color: var(--lamp);
   border-bottom: 1px solid var(--lamp);
 }
+#fps {
+  position: absolute;
+  left: 12px;
+  top: 10px;
+  font:
+    13px/1.3 ui-monospace,
+    Consolas,
+    monospace;
+  color: #cfe3c0;
+  text-shadow: 0 1px 2px #000;
+}
+#warn .slow {
+  color: var(--lamp);
+}
 #set .note {
   color: var(--dim);
   font-size: 0.86em;

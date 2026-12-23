@@ -19,7 +19,9 @@ async function boot() {
   window.__game = g;
   const ui = new UI(g);
   try {
-    await g.load(p => ui.progress(p));
+    g.cold = manual && !location.search.includes('warm'); // автотесту прогрев ни к чему
+    g.onWarm = p => ui.progress(0.8 + p * 0.2);
+    await g.load(p => ui.progress(p * 0.8));
   } catch (e) {
     console.error(e);
     window.__err = String(e.stack || e);

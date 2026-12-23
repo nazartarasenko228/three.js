@@ -1,6 +1,6 @@
 // Руки Андрея: скелет с обратной кинематикой, позы пальцев, фонарик и анимации взаимодействия.
 import * as T from 'three';
-import { damp, clamp, lerp } from '../core/util.js';
+import { damp, clamp, lerp, smooth } from '../core/util.js';
 import { U } from '../core/materials.js';
 
 const V = (x, y, z) => new T.Vector3(x, y, z);
@@ -204,6 +204,7 @@ export class Hands {
     this.sway = V(0, 0, 0);
     this.wantL = 'downL';
     this.wantR = 'downR';
+    this.hang = [1, 1]; // насколько рука опущена вдоль тела
     this.kick = 0;
     this.show = true;
   }
@@ -232,6 +233,24 @@ export class Hands {
     c.th = lerp(c.th, q.th, t);
     c.op = lerp(c.op, q.op, t);
   }
+  // рука крепится к плечу тела, когда игрок смотрит вниз; иначе всё как в позе перед камерой
+  bind(cur, p, i, st) {
+    const B = st.body,
+      o = { s: cur.s, p, f: cur.f, b: cur.b, e: cur.e };
+    if (!B?.on || st.mode !== 'play') return o;
+    const h = B.arm(i),
+      w = smooth(0, 1, this.hang[i]),
+      k = Math.max(w, B.k);
+    o.s = cur.s.clone().lerp(h.s, k);
+    o.e = cur.e
+      .clone()
+      .lerp(h.e, Math.max(w, B.k * 0.5))
+      .normalize();
+    o.p = p.clone().lerp(h.p, w);
+    o.f = cur.f.clone().lerp(h.f, w).normalize();
+    o.b = cur.b.clone().lerp(h.b, w).normalize();
+    return o;
+  }
   // короткое действие левой рукой: 'reach' (кнопка, дверь), 'grab' (взять)
   play(name, dur = 0.75, off = null) {
     this.act = { name, t: 0, dur, off };
@@ -240,7 +259,8 @@ export class Hands {
     this.root.visible = this.show && this.show2 !== false && !st.hideHands;
     if (!this.root.visible) return;
     // пока игрок ходит сам, руки рисуются поверх мира и не проваливаются в стены; в сценах они держат руль и письма, там глубина настоящая
-    U.uHand.value = st.mode === 'play' ? 0.3 : 1;
+    // при взгляде вниз — тоже: рукава уходят под куртку
+    U.uHand.value = st.mode === 'play' && !(st.body?.k > 0.5) ? 0.3 : 1;
     const t = st.t,
       run = st.run,
       bob = st.bob;
@@ -249,7 +269,7 @@ export class Hands {
       kL = 9,
       kR = 8;
     if (st.mode === 'play') {
-      L = st.speed > 0.4 && run > 0.5 ? 'walkL' : 'downL';
+      L = st.speed > 0.4 && run > 0.5 && !(st.body?.k > 0.3) ? 'walkL' : 'downL';
       R = this.hasTorch && st.torch ? (run > 0.5 ? 'torchRun' : 'torch') : 'downR';
     }
     if (this.act) {
@@ -262,6 +282,8 @@ export class Hands {
         kL = u < 0.42 ? 11 : 13;
       }
     }
+    this.hang[0] = damp(this.hang[0], L === 'downL' ? 1 : 0, L === 'downL' ? 7 : 12, dt);
+    this.hang[1] = damp(this.hang[1], R === 'downR' ? 1 : 0, R === 'downR' ? 7 : 12, dt);
     const ov = this.over || {};
     if (ov[L]) kL = 16;
     if (ov[R]) kR = 16;
@@ -279,18 +301,25 @@ export class Hands {
     const pR = this.curR.p.clone().add(V(this.sway.x + bx + jit(1), this.sway.y + by + jit(2) - wallK * 0.05, wallK * 0.14 + this.kick)),
       pL = this.curL.p.clone().add(V(this.sway.x + bx * 0.7 + jit(3), this.sway.y - by * 0.6 + jit(4), wallK * 0.05));
     this.root.updateMatrixWorld(true);
-    this.L.solve(this.curL.s, pL, this.curL.f, this.curL.b, this.curL.e);
-    this.R.solve(this.curR.s, pR, this.curR.f, this.curR.b, this.curR.e);
+    const l = this.bind(this.curL, pL, 0, st),
+      r = this.bind(this.curR, pR, 1, st),
+      fist = this.hasTorch ? this.hang[1] : 0; // выключенный фонарик остаётся в опущенной руке
+    this.L.solve(l.s, l.p, l.f, l.b, l.e);
+    this.R.solve(r.s, r.p, r.f, r.b, r.e);
     this.L.fingers(this.curL.c, this.curL.th, this.curL.op);
-    this.R.fingers(this.curR.c, this.curR.th, this.curR.op);
+    this.R.fingers(
+      this.curR.c.map((c, i) => lerp(c, POSE.torch.c[i], fist)),
+      lerp(this.curR.th, POSE.torch.th, fist),
+      lerp(this.curR.op, POSE.torch.op, fist)
+    );
     // фонарик зажат в кулаке и поворачивается вместе с кистью
-    const f = this.curR.f,
-      b = this.curR.b.clone().addScaledVector(f, -this.curR.b.dot(f)).normalize(),
+    const f = r.f,
+      b = r.b.clone().addScaledVector(f, -r.b.dot(f)).normalize(),
       side = b.clone().cross(f),
       aim = side.multiplyScalar(Math.cos(GRIP.tilt)).addScaledVector(f, Math.sin(GRIP.tilt)).normalize();
-    this.tg.position.copy(pR).addScaledVector(f, GRIP.f).addScaledVector(b, GRIP.b).addScaledVector(aim, GRIP.slide);
+    this.tg.position.copy(r.p).addScaledVector(f, GRIP.f).addScaledVector(b, GRIP.b).addScaledVector(aim, GRIP.slide);
     this.tg.quaternion.setFromUnitVectors(V(0, 0, -1), aim);
-    this.tg.visible = this.hasTorch && this.curR.p.y > -0.55;
+    this.tg.visible = this.hasTorch && (this.curR.p.y > -0.55 || !!st.body?.on);
     this.tip = this.tg.position.clone().addScaledVector(aim, 0.115);
     // предмет в левой руке
     if (this.item.children.length) {

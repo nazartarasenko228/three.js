@@ -5,8 +5,10 @@ import { Assets } from './core/assets.js';
 import { setTextures, U } from './core/materials.js';
 import { Lights } from './core/lights.js';
 import { Input } from './core/input.js';
-import { settings } from './core/settings.js';
+import { settings, TOUCH } from './core/settings.js';
 import { damp } from './core/util.js';
+import { Smooth } from './core/smooth.js';
+import { warm } from './core/warm.js';
 import { Terrain } from './world/terrain.js';
 import { Forest } from './world/forest.js';
 import { Weather } from './world/weather.js';
@@ -22,6 +24,7 @@ import { Nav } from './ai/nav.js';
 import { Creature } from './ai/creature.js';
 import { Director } from './ai/director.js';
 import { Papers, loadFonts } from './story/papers.js';
+import { NOTES } from './story/texts.js';
 import { StorySet } from './story/set.js';
 import { Story, fresh } from './story/story.js';
 import { Scenes } from './story/scenes.js';
@@ -86,6 +89,18 @@ export class Game {
     U.uDet.value = a.tex.detail;
     await new Promise(r => setTimeout(r));
     await this.buildWorld();
+    this.furnish.mirror.torch();
+    if (!this.cold)
+      await warm(
+        this.engine,
+        [
+          ...Object.keys(NOTES)
+            .slice(0, TOUCH ? 2 : 99)
+            .map(id => this.papers.hand(id)),
+          this.puz.matr.G,
+        ],
+        p => this.onWarm?.(p)
+      );
   }
   async buildWorld() {
     const y = () => new Promise(r => setTimeout(r));
@@ -108,6 +123,10 @@ export class Game {
     g.vis = new Visibility(g);
     const egor = makeEgor(g);
     g.actors = { creature: makeCreature(g), egor, lera: makeLera(g, egor), andrei: makeAndrei(g) };
+    g.player.dress();
+    g.smooth = new Smooth();
+    for (const k of ['creature', 'egor', 'lera']) g.smooth.add(g.actors[k].root);
+    for (const d of g.doors) g.smooth.add(d.root);
     g.engine.hooks.push(() => {
       const e = g.engine,
         p = U.uEye.value;
@@ -166,6 +185,13 @@ export class Game {
     for (const d of this.doors) d.update(dt);
     for (const f of this.updaters) f(dt);
   }
+  // в комнате что-то движется: тени от лампы надо обновлять часто, иначе хватает нескольких раз в секунду
+  live() {
+    const A = this.actors;
+    return (
+      !!(this.cut || this.scenes.on || A.creature.root.visible || A.egor.root.visible || A.lera.root.visible) || this.doors.some(d => d.a !== d.t)
+    );
+  }
   frame(dt) {
     // то, что нужно только для картинки
     const e = this.engine;
@@ -181,8 +207,10 @@ export class Game {
     const eye = this.engine.cam.getWorldPosition((this.eye ||= new T.Vector3()));
     U.uEye.value.copy(eye);
     this.weather.update(dt, eye);
+    this.lights.live = this.live();
     this.lights.update(dt, eye, this.player.light);
     this.forest.update(this.engine.cam);
+    this.forest.shade(!this.zone || this.lights.moon.shadow.needsUpdate);
     this.vis.update(eye);
     for (const k in this.actors) this.actors[k].update(dt);
     const z = this.zone,
@@ -332,20 +360,31 @@ export class Game {
     const loop = now => {
       requestAnimationFrame(loop);
       if (this.manual) return;
-      const ms = now - last;
+      const t0 = performance.now(),
+        ms = now - last;
       last = now;
       const dt = Math.min(0.1, ms / 1000) * this.speed;
       if (!this.paused) {
         acc += dt;
         let n = 0;
         while (acc >= step && n++ < 8) {
+          this.smooth.before();
+          this.player.before();
           this.tick(step);
+          this.player.after();
+          this.smooth.after();
           acc -= step;
         }
         if (n >= 8) acc = 0;
       }
+      const k = acc / step;
+      this.smooth.apply(k);
+      this.player.between(k);
       this.frame(Math.min(dt, 0.1));
-      this.engine.adapt(ms);
+      this.player.restore();
+      this.smooth.restore();
+      this.engine.adapt(ms, performance.now() - t0);
+      this.ui?.fps(ms);
     };
     requestAnimationFrame(loop);
   }

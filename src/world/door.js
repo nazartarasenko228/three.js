@@ -3,6 +3,7 @@ import * as T from 'three';
 import { box, grain } from './build.js';
 import { mat, plain } from '../core/materials.js';
 import { damp } from '../core/util.js';
+import { fuse } from '../core/fuse.js';
 
 // филёнка с двух сторон: калёвка спускается от обвязки, дальше ровное поле, скос и плоская середина
 function panel(w, h, th) {
@@ -130,7 +131,6 @@ export class Door {
     // ручка и накладка
     const br = plain(0x8a7a52, { metalness: 0.6, roughness: 0.42 }),
       hy = o.style === 'iron' ? 1.0 : 0.98;
-    this.handles = [];
     for (const z of [-1, 1]) {
       const p = add(0.035, 0.17, 0.008, W - 0.065, hy, z * (th / 2 + 0.008), br);
       p.castShadow = false;
@@ -138,8 +138,8 @@ export class Door {
       k.castShadow = false;
       const l = add(0.11, 0.017, 0.016, W - 0.115, hy + 0.03, z * (th / 2 + 0.053), br);
       l.castShadow = false;
-      this.handles.push(l);
     }
+    fuse(r, this.slot ? [this.slot] : []);
     g.scene.add(r);
     this.c = o.ax === 'x' ? [o.x + (s * o.w) / 2, o.z] : [o.x, o.z + (s * o.w) / 2];
     this.len = o.w / 2;

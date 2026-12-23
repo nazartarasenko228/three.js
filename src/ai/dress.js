@@ -67,8 +67,8 @@ function pose(actor, clip, t) {
 }
 
 // girth — обхват, long — длина подола, front — запас спереди по костям (м); возвращает новые меши на скелете dst
-// убирает части тела и одежды, закрытые пальто: ниже ворота остаются только кисти, голени и ступни
-export function strip(actor, pick, y0, clip) {
+// убирает лишние части тела и одежды; hide(кость, точка) — какую вершину убрать
+export function strip(actor, pick, hidden, clip) {
   const undo = pose(actor, clip, 0),
     v = V();
   actor.m.traverse(m => {
@@ -91,7 +91,7 @@ export function strip(actor, pick, y0, clip) {
       const name = m.skeleton.bones[b].name;
       m.getVertexPosition(i, v);
       v.applyMatrix4(m.matrixWorld);
-      hide[i] = v.y < y0 && !/hand|thumb|index|middle|ring|pinky|calf|foot|ball/.test(name) ? 1 : 0;
+      hide[i] = hidden(name, v) ? 1 : 0;
     }
     const ix = g.index.array,
       keep = [];

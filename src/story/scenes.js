@@ -245,6 +245,7 @@ export class Scenes {
     this.head.pos.copy(f);
     this.head.spot.dir.copy(d);
     this.dl.pos.copy(V(...(this.near ? [0.02, 1.1, 1.02] : [0.36, 0.93, 0.42])).applyMatrix4(c.matrixWorld));
+    this.g.engine.hold = 2.3;
     this.dl.I = this.near ? 1.3 : 0.42;
     this.gm.position.set(0.36, 0.875, 0.7);
     this.gm.rotation.set(-0.35, Math.PI, 0);

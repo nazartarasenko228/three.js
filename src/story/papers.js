@@ -233,6 +233,10 @@ export class Papers {
     }
     return c;
   }
+  // лист, который берут в руки: делается один раз
+  hand(id) {
+    return ((this.held ||= {})[id] ||= this.mesh(id, 0.13));
+  }
   // лист с двумя сторонами; материал слегка светится, чтобы текст читался в темноте
   mesh(id, glow = 0) {
     const n = NOTES[id],

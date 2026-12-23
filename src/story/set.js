@@ -1,4 +1,5 @@
 // Сюжетные предметы в мире и их состояние. sync(S) приводит мир к сохранению при любом порядке действий.
+import { fuse } from '../core/fuse.js';
 import * as T from 'three';
 import { F, HOUSE, WELL } from '../world/layout.js';
 import { box } from '../world/build.js';
@@ -261,6 +262,7 @@ export class StorySet {
       q.renderOrder = 4;
       G.add(q);
     }
+    fuse(G);
     g.scene.add(G);
   }
   well() {

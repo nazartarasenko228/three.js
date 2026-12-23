@@ -290,7 +290,7 @@ export class Story {
       title: n.title,
       text: n.text,
       back: n.back,
-      obj: g.papers.mesh(id, 0.13),
+      obj: g.papers.hand(id),
       flat: true,
       dist: Math.max(0.2, n.h * 1.32, n.w * 1.2),
       start: [-0.35, 0.1, 0],

@@ -5,17 +5,33 @@ import * as T from 'three';
 export const NZ = 9; // зоны (помещения) со своим рассеянным светом
 export const NP = 6; // пул точечных источников; нулевой — отражённый свет фонарика
 
-const v3 = n => Array.from({ length: n }, () => new T.Vector3());
-const v4 = n => Array.from({ length: n }, () => new T.Vector4());
+// Массивы векторов лежат одним куском: движок отдаёт их видеокарте как есть, а не собирает заново для каждого предмета.
+// list — обычные векторы поверх этого куска, с ними работает остальной код.
+const AXES = ['x', 'y', 'z', 'w'];
+function flat(n, size, fill = 0) {
+  const a = new Float32Array(n * size).fill(fill),
+    list = Array.from({ length: n }, (_, i) => {
+      const v = size === 3 ? new T.Vector3() : new T.Vector4();
+      for (let k = 0; k < size; k++)
+        Object.defineProperty(v, AXES[k], {
+          get: () => a[i * size + k],
+          set(x) {
+            a[i * size + k] = x;
+          },
+        });
+      return v;
+    });
+  return { value: a, list };
+}
 export const U = {
   uTime: { value: 0 },
   uWet: { value: 1 },
   uRain: { value: 1 },
-  uZMin: { value: v3(NZ).map(v => v.set(1e5, 1e5, 1e5)) },
-  uZMax: { value: v3(NZ).map(v => v.set(1e5, 1e5, 1e5)) },
-  uZAmb: { value: v3(NZ) },
-  uPLMin: { value: v4(NP) },
-  uPLMax: { value: v3(NP).map(v => v.set(1e5, 1e5, 1e5)) },
+  uZMin: flat(NZ, 3, 1e5),
+  uZMax: flat(NZ, 3, 1e5),
+  uZAmb: flat(NZ, 3),
+  uPLMin: flat(NP, 4),
+  uPLMax: flat(NP, 3, 1e5),
   uSky: { value: new T.Vector3(0.02, 0.03, 0.04) },
   uGround: { value: new T.Vector3(0.008, 0.011, 0.012) },
   uWind: { value: new T.Vector3(1, 0.4, 0.6) },
@@ -35,8 +51,17 @@ export const U = {
   uClipY: { value: -1e4 },
   uHand: { value: 1 },
   uDet: { value: null },
+  uJit: { value: 0 }, // сдвиг шума от кадра к кадру: временное сглаживание превращает его в ровный полутон
 };
-for (const v of U.uPLMin.value) v.set(-1e5, -1e5, -1e5, 0);
+for (const v of U.uPLMin.list) v.set(-1e5, -1e5, -1e5, 0);
+
+{
+  const k = 'shadowmap_pars_fragment',
+    a = 'interleavedGradientNoise( gl_FragCoord.xy )',
+    c = T.ShaderChunk[k];
+  if (!c.includes(a)) throw new Error('three.js: неожиданный вид ' + k);
+  T.ShaderChunk[k] = 'uniform float uJit;\n' + c.replaceAll(a, 'interleavedGradientNoise( gl_FragCoord.xy + uJit )');
+}
 
 const WIND = /* glsl */ `
 uniform float uTime; uniform vec3 uWind; uniform vec3 uEye;
@@ -103,7 +128,9 @@ function lightsBegin(pln, self) {
   const base = self
     ? chunk.replace(
         'getSpotLightInfo( spotLight, geometryPosition, directLight );',
-        'getSpotLightInfo( spotLight, geometryPosition, directLight );\n if ( distance( spotLight.position, geometryPosition ) < 1.3 ) directLight.color = vec3( 0. );'
+        'getSpotLightInfo( spotLight, geometryPosition, directLight );\n if ( distance( spotLight.position, geometryPosition ) < 1.3 ) directLight.color *= ' +
+          self.toFixed(3) +
+          ';'
       )
     : chunk;
   return base.replace('@@POINT@@', POINT.replace('PLN', pln ? String(pln) : 'NUM_POINT_LIGHTS'));
@@ -189,7 +216,7 @@ export function patch(m, o = {}) {
         ${o.a2c ? 'diffuseColor.a = clamp( ( la - .5 ) / fw + .5, 0., 1. );' : 'if ( la < .5 ) discard;'}
       #endif
       // ветка у самых глаз редеет, иначе ёлка закрывает весь экран
-      if ( fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( .06711056, .00583715 ) ) ) ) > smoothstep( .7, 2.1, distance( vWPos, uEyeF ) ) ) discard;`
+      if ( fract( 52.9829189 * fract( dot( gl_FragCoord.xy + uJit, vec2( .06711056, .00583715 ) ) ) ) > smoothstep( .7, 2.1, distance( vWPos, uEyeF ) ) ) discard;`
         )
         .replace('#include <alphatest_fragment>', o.a2c ? 'if ( diffuseColor.a < .02 ) discard;' : '');
     if (o.instTint)
@@ -270,7 +297,9 @@ export function patch(m, o = {}) {
       );
     f = f.replace(
       '#include <fog_fragment>',
-      'if ( uFogOn > .5 ) { float fd = distance( vWPos, uEyeF ); gl_FragColor.rgb = mix( uFogCol, gl_FragColor.rgb, mix( exp( -fd * uFogDen ), 1., gIn * step( fd, 12. ) ) ); }'
+      'if ( uFogOn > .5 ) { float fd = distance( vWPos, uEyeF ); gl_FragColor.rgb = mix( uFogCol, gl_FragColor.rgb, mix( exp( -fd * uFogDen ), 1., gIn * step( fd, 12. ) ) ); }' +
+        // метка для временного сглаживания: руки едут вместе с камерой, тело — вместе с игроком
+        (o.hand ? '\ngl_FragColor.a = .25;' : o.me ? '\ngl_FragColor.a = .5;' : '')
     );
     s.fragmentShader = f;
   };

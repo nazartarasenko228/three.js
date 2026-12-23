@@ -4,6 +4,7 @@ import { plain, patch } from '../core/materials.js';
 import { WELL } from '../world/layout.js';
 import { LOCK } from '../story/texts.js';
 import { damp } from '../core/util.js';
+import { fuse } from '../core/fuse.js';
 
 export class Padlock {
   constructor(g) {
@@ -67,6 +68,7 @@ export class Padlock {
       m.castShadow = true;
       C.add(m);
     }
+    fuse(C);
     g.scene.add(C);
     G.traverse(o => {
       if (o.isMesh) {
@@ -74,7 +76,8 @@ export class Padlock {
         o.receiveShadow = true;
       }
     });
-    g.vis.add(C, 'out');
+    g.vis.add(C, 'out', 24);
+    g.vis.add(G, 'out', 12);
   }
   ring() {
     const c = document.createElement('canvas');
@@ -163,7 +166,7 @@ export class Padlock {
     }
   }
   sync(open) {
-    this.G.visible = !open;
+    this.G.userData.hidden = !!open;
     this.chain.userData.hidden = !!open;
   }
   update(dt) {

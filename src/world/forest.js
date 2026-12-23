@@ -331,6 +331,13 @@ export class Forest {
     this.gm.castShadow = false;
     this.root.add(this.gm);
   }
+  // из дома лес нужен только теням луны: фонарю стены не дают до него достать
+  shade(v) {
+    if (v === this.cast) return;
+    this.cast = v;
+    this.casters ||= this.root.children.filter(o => o.castShadow);
+    for (const o of this.casters) o.castShadow = v;
+  }
   update(cam, force) {
     const Q = q(),
       e = U.uEye.value;

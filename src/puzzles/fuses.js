@@ -15,6 +15,7 @@ export class Fuses {
       G = (this.G = new T.Group());
     G.position.set(b.x + 0.013, b.y + 0.355, -6.6 + 0.045 + 0.19);
     g.scene.add(G);
+    g.vis.add(G, 'out', 9);
     const pl = box(0.4, 0.25, 0.03, plain(0x1b1815, { roughness: 0.45 }));
     G.add(pl);
     this.f = {};
