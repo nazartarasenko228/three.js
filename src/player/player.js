@@ -275,7 +275,7 @@ export class Player {
     {
       const d = g.inspect?.o ? 0.5 : (this.litD ?? 12);
       const fk = g.focus?.k || 0,
-        I = clamp(6.2 * Math.pow(d, 1.18), g.inspect?.o ? 1 : 2.6, 74) * (1 - 0.62 * fk) * (g.inspect?.o ? 0.3 : 1);
+        I = clamp(6.2 * Math.pow(d, 1.18), g.inspect?.o ? 1 : 2.6, 74) * (1 - 0.62 * fk) * (g.inspect?.o ? 0.28 : 1);
       L.I = damp(L.I, Math.max(I, (g.focus?.light || 0) * fk), 6, dt);
     }
     const tip = (this.mode === 'play' || this.mode === 'ui' ? this.hands.tip : null) || new T.Vector3(0.12, -0.12, -0.3);
@@ -285,11 +285,12 @@ export class Player {
       this.nearK = damp(this.nearK || 0, near, 9, dt);
       L.pos
         .copy(tip)
-        .lerp((this.eyeL ||= new T.Vector3(0.05, 0.05, 0.02)), this.nearK)
+        // записку в руках фонарь освещает целиком: он за плечом, а не вплотную к бумаге
+        .lerp((this.eyeL ||= new T.Vector3()).set(...(g.inspect?.o ? [g.inspect.h.position.x, 0.03, 0.18] : [0.05, 0.05, 0.02])), this.nearK)
         .applyMatrix4(c.matrixWorld);
     }
     const aim = new T.Vector3(
-      Math.sin(g.time * 0.9) * 0.004,
+      Math.sin(g.time * 0.9) * 0.004 + (g.inspect?.o ? g.inspect.h.position.x / 9 : 0),
       -0.015 + Math.sin(g.time * 1.3) * 0.004 - this.run * 0.1 * (0.5 + 0.5 * Math.sin(this.bob * Math.PI * 2)),
       -1
     );

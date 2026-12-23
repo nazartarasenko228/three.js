@@ -583,7 +583,20 @@ export class Engine {
       now = performance.now(),
       low = TOUCH ? 0.6 : 0.7;
     t.length = 0;
+    // прошлое снижение ничего не дало: дело не в размере кадра (экран на 30 Гц, занятый браузер), чёткость возвращается
+    if (this.was) {
+      const { m: m0, dyn } = this.was;
+      this.was = null;
+      if (m > m0 * 0.93) {
+        this.dyn = dyn;
+        this.dirty = true;
+        this.rest = now + 600000;
+        return;
+      }
+    }
+    if (now < (this.rest || 0)) return;
     if (m > 22 && c < m * 0.7 && this.dyn > low) {
+      this.was = { m, dyn: this.dyn };
       this.dyn = Math.max(low, this.dyn - (m > 34 ? 0.2 : 0.1));
       this.back = Math.min(240000, (this.back || 10000) * 2); // вверх пробуем всё реже, чтобы не прыгало туда-сюда
       this.downAt = now;

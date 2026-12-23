@@ -331,7 +331,7 @@ export function makeAndrei(g, own = false) {
         m.side = T.DoubleSide;
       }
       if (/trousers/.test(k.name)) {
-        if (own) m.color.setRGB(0.04, 0.045, 0.06);
+        if (own) m.color.setRGB(0.026, 0.03, 0.04);
         else m.color.setRGB(0.1, 0.11, 0.14);
         m.roughness = 0.95;
       }

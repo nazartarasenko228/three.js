@@ -246,6 +246,7 @@ export class Papers {
         patch(
           new T.MeshStandardMaterial({
             map: t,
+            color: glow ? new T.Color(0.5, 0.5, 0.5) : 0xffffff, // вплотную под лампой белый лист выгорал бы вместе с текстом
             roughness: n.pola || n.frame ? 0.45 : 0.9,
             emissiveMap: glow ? t : null,
             emissive: glow ? 0xffffff : 0x000000,
