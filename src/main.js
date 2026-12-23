@@ -3,6 +3,7 @@ import { Game } from './game.js';
 import { UI } from './ui/ui.js';
 import { Touch } from './ui/touch.js';
 import { fresh } from './story/story.js';
+import { WEB } from './core/packs.js';
 
 const manual = location.search.includes('manual'); // режим автотеста: шаги выполняет сценарий проверки
 const canvas = document.getElementById('c');
@@ -22,7 +23,11 @@ async function boot() {
   } catch (e) {
     console.error(e);
     window.__err = String(e.stack || e);
-    ui.fail('Не удалось загрузить игру. Обнови страницу. Если не поможет, запусти её командой npm start: из папки файлы не открываются.');
+    ui.fail(
+      WEB
+        ? 'Не удалось загрузить игру. Обнови страницу. Если не поможет, закрой лишние вкладки или открой её в свежем Chrome.'
+        : 'Не удалось загрузить игру. Обнови страницу. Если не поможет, запусти её командой npm start: из папки файлы не открываются.',
+    );
     return;
   }
   g.ui = ui;

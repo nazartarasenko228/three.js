@@ -39,6 +39,10 @@ npm install && npm start
 
 `npm run web` собирает `dist-web`: те же карты и звуки, но меньше и в форматах, которые можно выложить страницей в Claude. Нужен ffmpeg. Устройство: `tools/web.mjs` и `src/core/packs.js`.
 
+## Игра одним файлом
+
+`npm run web`, затем `npm run single` собирает `dist-file/dom-lesnika.html` (около 128 МБ). Внутри вся игра: файл открывается двойным щелчком в Chrome или Edge, без сервера и без интернета. Устройство: `tools/single.mjs`.
+
 ## Устройство кода
 
 | Папка | Что внутри |
